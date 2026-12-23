@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFF6EA" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>暖暖萌宠屋 · 云养一只治愈小可爱</title>
+  <meta name="description" content="在微信里领养你的专属小橘猫、小柯基或垂耳兔！摸头、喂食、搓澡、打工赚金币、装扮温馨小屋，还能生成萌宠海报发给好友串门～" />
+  <!-- 微信/OpenGraph 分享信息 -->
+  <meta property="og:title" content="暖暖萌宠屋 · 快来领养你的治愈小可爱" />
+  <meta property="og:description" content="摸头、喂零食、搓泡泡澡、打工装扮小屋！点开就能云养一只黏人萌宠 🐾" />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-backdrop">
+    <div class="app-shell" id="appShell">
+      <!-- 顶部 HUD -->
+      <header class="top-hud">
+        <button class="pet-badge" id="btnProfile" type="button" aria-label="查看宠物档案">
+          <span class="pet-badge-avatar" id="hudAvatar">🐱</span>
+          <div class="pet-badge-info">
+            <div class="pet-badge-name-row">
+              <span class="pet-name" id="hudPetName">小汤圆</span>
+              <span class="pet-level" id="hudLevel">Lv.1</span>
+            </div>
+            <div class="xp-mini-track">
+              <div class="xp-mini-fill" id="hudXpBar" style="width: 10%"></div>
+            </div>
+          </div>
+        </button>
+
+        <div class="hud-actions">
+          <div class="coin-pill" id="hudCoinsPill" title="金币">
+            <span class="coin-icon">🪙</span>
+            <span id="hudCoins">100</span>
+          </div>
+          <button class="icon-btn" id="btnSound" type="button" aria-label="音效开关" title="音效开关">🔊</button>
+          <button class="share-pill-btn" id="btnShare" type="button">
+            <span>💌</span><span>分享</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 四维状态条 -->
+      <section class="stats-strip" aria-label="宠物状态">
+        <div class="stat-card" id="statHungerCard">
+          <div class="stat-head">
+            <span class="stat-label">🍗 饱食</span>
+            <span class="stat-val" id="valHunger">80</span>
+          </div>
+          <div class="stat-track">
+            <div class="stat-fill fill-hunger" id="barHunger" style="width: 80%"></div>
+          </div>
+        </div>
+        <div class="stat-card" id="statMoodCard">
+          <div class="stat-head">
+            <span class="stat-label">💛 心情</span>
+            <span class="stat-val" id="valMood">85</span>
+          </div>
+          <div class="stat-track">
+            <div class="stat-fill fill-mood" id="barMood" style="width: 85%"></div>
+          </div>
+        </div>
+        <div class="stat-card" id="statCleanCard">
+          <div class="stat-head">
+            <span class="stat-label">🫧 清洁</span>
+            <span class="stat-val" id="valClean">90</span>
+          </div>
+          <div class="stat-track">
+            <div class="stat-fill fill-clean" id="barClean" style="width: 90%"></div>
+          </div>
+        </div>
+        <div class="stat-card" id="statEnergyCard">
+          <div class="stat-head">
+            <span class="stat-label">⚡ 精力</span>
+            <span class="stat-val" id="valEnergy">85</span>
+          </div>
+          <div class="stat-track">
+            <div class="stat-fill fill-energy" id="barEnergy" style="width: 85%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 主互动房间画布 -->
+      <main class="stage-wrap" id="stageWrap">
+        <canvas id="petCanvas"></canvas>
+
+        <!-- 宠物对话气泡 -->
+        <div class="speech-bubble hidden" id="speechBubble">
+          <span id="speechText">主人回来啦～快摸摸我！</span>
+        </div>
+
+        <!-- 顶部互动模式提示条（洗澡 / 睡觉 / 摸头连击） -->
+        <div class="mode-banner hidden" id="modeBanner">
+          <span id="modeBannerText">🫧 在宝宝身上来回搓出绵密泡泡吧！</span>
+          <div class="scrub-progress hidden" id="scrubProgressWrap">
+            <div class="scrub-progress-fill" id="scrubProgressFill" style="width: 0%"></div>
+          </div>
+          <button class="mode-exit-btn" id="btnModeExit" type="button">完成</button>
+        </div>
+
+        <!-- 左侧悬浮睡觉开关灯按钮 -->
+        <div class="stage-left-tools">
+          <button class="side-tool-btn side-sleep-btn" id="btnSleep" type="button">
+            <span class="side-icon" id="sleepEmoji">🌙</span>
+            <span class="side-txt" id="sleepLabel">睡觉</span>
+          </button>
+        </div>
+
+        <!-- 右侧悬浮快捷按钮 -->
+        <div class="stage-side-tools">
+          <button class="side-tool-btn" id="btnCheckin" type="button">
+            <span class="side-icon">🎁</span>
+            <span class="side-txt">签到</span>
+            <span class="red-dot hidden" id="checkinDot"></span>
+          </button>
+          <button class="side-tool-btn" id="btnWardrobe" type="button">
+            <span class="side-icon">🎀</span>
+            <span class="side-txt">装扮</span>
+          </button>
+          <button class="side-tool-btn" id="btnDiary" type="button">
+            <span class="side-icon">📖</span>
+            <span class="side-txt">日记</span>
+          </button>
+        </div>
+
+        <!-- 底部互动提示微标签 -->
+        <div class="pet-hint-chip" id="petHintChip">👆 轻触或揉搓小可爱，会撒娇冒泡哦</div>
+
+        <!-- 轻提示 Toast -->
+        <div class="toast-container" id="toastContainer"></div>
+      </main>
+
+      <!-- 底部主操作栏 -->
+      <nav class="action-dock" aria-label="互动操作">
+        <button class="dock-btn dock-feed" id="btnFeed" type="button">
+          <span class="dock-emoji">🍗</span>
+          <span class="dock-label">喂食</span>
+        </button>
+        <button class="dock-btn dock-cook" id="btnCook" type="button">
+          <span class="dock-emoji">🍳</span>
+          <span class="dock-label">做饭</span>
+        </button>
+        <button class="dock-btn dock-bath" id="btnBath" type="button">
+          <span class="dock-emoji">🫧</span>
+          <span class="dock-label">洗澡</span>
+        </button>
+        <button class="dock-btn dock-play" id="btnPlay" type="button">
+          <span class="dock-emoji">🎮</span>
+          <span class="dock-label">打工</span>
+        </button>
+        <button class="dock-btn dock-shop" id="btnShop" type="button">
+          <span class="dock-emoji">🛍️</span>
+          <span class="dock-label">小店</span>
+        </button>
+      </nav>
+
+      <!-- ================= 领养开屏弹窗 ================= -->
+      <div class="overlay hidden" id="adoptOverlay">
+        <div class="modal-card adopt-card">
+          <div class="adopt-header">
+            <div class="adopt-badge">🐾 暖暖萌宠屋</div>
+            <h1>领养你的专属小可爱</h1>
+            <p>每天摸一摸、喂零食、赚金币装扮温馨小屋</p>
+          </div>
+
+          <div class="pet-choices" id="petChoices">
+            <button class="pet-choice active" data-species="cat" type="button">
+              <div class="choice-preview"><canvas class="choice-canvas" data-species="cat" width="160" height="160"></canvas></div>
+              <div class="choice-name">小橘猫</div>
+              <div class="choice-tag">黏人小话痨</div>
+            </button>
+            <button class="pet-choice" data-species="dog" type="button">
+              <div class="choice-preview"><canvas class="choice-canvas" data-species="dog" width="160" height="160"></canvas></div>
+              <div class="choice-name">小柯基</div>
+              <div class="choice-tag">元气小马达</div>
+            </button>
+            <button class="pet-choice" data-species="bunny" type="button">
+              <div class="choice-preview"><canvas class="choice-canvas" data-species="bunny" width="160" height="160"></canvas></div>
+              <div class="choice-name">垂耳兔</div>
+              <div class="choice-tag">软糯小甜心</div>
+            </button>
+          </div>
+
+          <div class="adopt-form">
+            <label class="input-group">
+              <span>给它取个可爱名字</span>
+              <div class="input-with-btn">
+                <input type="text" id="inputPetName" maxlength="8" placeholder="比如：小汤圆" value="小汤圆" />
+                <button class="mini-pill-btn" id="btnRandomName" type="button">🎲 随机</button>
+              </div>
+            </label>
+            <label class="input-group">
+              <span>你的昵称（显示在分享海报上）</span>
+              <input type="text" id="inputOwnerName" maxlength="10" placeholder="比如：铲屎官" value="暖暖铲屎官" />
+            </label>
+          </div>
+
+          <button class="primary-btn full-width" id="btnConfirmAdopt" type="button">
+            ✨ 带它回家，开启治愈生活
+          </button>
+        </div>
+      </div>
+
+      <!-- ================= 通用底部抽屉（喂食 / 商城 / 装扮 / 打工） ================= -->
+      <div class="sheet-backdrop hidden" id="sheetBackdrop">
+        <div class="bottom-sheet" id="bottomSheet">
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <h2 id="sheetTitle">喂点什么好吃的？</h2>
+            <button class="sheet-close" id="btnSheetClose" type="button" aria-label="关闭">✕</button>
+          </div>
+          <div class="sheet-tabs hidden" id="sheetTabs"></div>
+          <div class="sheet-body" id="sheetBody"></div>
+        </div>
+      </div>
+
+      <!-- ================= 打工小游戏浮层（接零食大作战） ================= -->
+      <div class="overlay hidden" id="minigameOverlay">
+        <div class="minigame-shell">
+          <div class="mg-top-bar">
+            <div class="mg-pill">⏱️ <span id="mgTimer">25</span>s</div>
+            <div class="mg-pill mg-score-pill">🪙 <span id="mgScore">0</span></div>
+            <div class="mg-pill mg-combo-pill hidden" id="mgComboPill">🔥 x<span id="mgCombo">1</span></div>
+            <button class="mg-close-btn" id="btnMgQuit" type="button">退出</button>
+          </div>
+          <canvas id="minigameCanvas"></canvas>
+          <div class="mg-hint" id="mgHint">👈 左右滑动屏幕，接住零食与金币，躲开臭袜子！ 👉</div>
+
+          <!-- 游戏结算卡片 -->
+          <div class="mg-result hidden" id="mgResult">
+            <div class="mg-result-emoji">🎉</div>
+            <h3>打工满载而归！</h3>
+            <p class="mg-result-sub" id="mgResultSub">宝贝接住了超多美味零食～</p>
+            <div class="mg-rewards">
+              <div class="mg-reward-box"><span>获得金币</span><strong id="mgEarnedCoins">+45 🪙</strong></div>
+              <div class="mg-reward-box"><span>成长经验</span><strong id="mgEarnedXp">+25 XP</strong></div>
+            </div>
+            <div class="mg-result-actions">
+              <button class="secondary-btn" id="btnMgReplay" type="button">再来一局</button>
+              <button class="primary-btn" id="btnMgDone" type="button">开心回家</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= 微信分享 & 海报弹窗 ================= -->
+      <div class="overlay hidden" id="shareOverlay">
+        <div class="modal-card share-card">
+          <div class="modal-head-row">
+            <h2>💌 发到微信给好友玩</h2>
+            <button class="sheet-close" id="btnShareClose" type="button">✕</button>
+          </div>
+
+          <div class="share-tabs">
+            <button class="share-tab active" data-tab="poster" type="button">🖼️ 萌宠炫耀海报</button>
+            <button class="share-tab" data-tab="invite" type="button">🐾 邀好友来串门</button>
+          </div>
+
+          <!-- Tab 1: 炫耀海报 -->
+          <div class="share-pane" id="sharePanePoster">
+            <div class="poster-preview-wrap">
+              <img id="posterImg" alt="萌宠炫耀海报" />
+              <div class="poster-loading hidden" id="posterLoading">正在绘制手绘明信片…</div>
+            </div>
+            <p class="wechat-tip">💡 微信里<strong>长按上方图片</strong>，即可直接转发给好友、微信群或保存到相册发朋友圈！</p>
+            <div class="share-btn-row">
+              <button class="secondary-btn" id="btnRefreshPoster" type="button">🔄 换句心情语录</button>
+              <button class="primary-btn" id="btnDownloadPoster" type="button">⬇️ 保存海报图片</button>
+            </div>
+          </div>
+
+          <!-- Tab 2: 好友串门链接 -->
+          <div class="share-pane hidden" id="sharePaneInvite">
+            <div class="invite-card-box">
+              <div class="invite-emoji">🎁</div>
+              <h3>带你的宝贝去好友微信群串门</h3>
+              <p>把下方专属文案和链接发给微信好友，点开就会看到你的萌宠上门打招呼，还能领 <strong>50 金币</strong>见面礼！</p>
+              <textarea id="inviteTextArea" readonly rows="5"></textarea>
+            </div>
+            <button class="primary-btn full-width" id="btnCopyInvite" type="button">📋 一键复制微信分享文案</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= 好友串门欢迎弹窗 ================= -->
+      <div class="overlay hidden" id="visitOverlay">
+        <div class="modal-card visit-card">
+          <div class="visit-ribbon">✨ 好友带着萌宠来串门啦</div>
+          <div class="visit-canvas-wrap">
+            <canvas id="visitCanvas" width="240" height="220"></canvas>
+          </div>
+          <h2 id="visitTitle">暖暖铲屎官 的 小汤圆</h2>
+          <p class="visit-desc" id="visitDesc">Lv.3 治愈萌宝 · 专程跑来给你送见面礼啦！</p>
+          <div class="visit-gift-pill">🎁 赠送你 50 金币串门见面礼</div>
+          <div class="visit-actions">
+            <button class="secondary-btn" id="btnPetVisitor" type="button">💕 摸摸TA送红心</button>
+            <button class="primary-btn" id="btnClaimVisit" type="button">开心收下</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= 暖暖小厨房（做螺蛳粉 / 小龙虾拌面等） ================= -->
+      <div class="overlay hidden" id="kitchenOverlay">
+        <div class="modal-card kitchen-card">
+          <div class="modal-head-row">
+            <h2 id="kitchenTitle">🍳 暖暖小厨房 · 亲自下厨</h2>
+            <button class="sheet-close" id="btnKitchenClose" type="button" aria-label="关闭厨房">✕</button>
+          </div>
+
+          <!-- 菜谱选择列表 -->
+          <div id="kitchenMenuView">
+            <p class="kitchen-intro">亲手下料炒制热腾腾的灵魂夜宵！做好可以<strong>喂给宝贝吃</strong>，也可以<strong>摆摊卖金币</strong>哦～</p>
+            <div class="recipe-grid" id="recipeGrid"></div>
+          </div>
+
+          <!-- 灶台互动做饭界面 -->
+          <div id="kitchenCookView" class="hidden">
+            <div class="kitchen-stage-box">
+              <canvas id="kitchenCanvas"></canvas>
+              <div class="kitchen-step-pill" id="kitchenStepHint">👇 依次点击下方食材丢进锅里吧！</div>
+            </div>
+
+            <!-- 翻炒进度条（下完料显示） -->
+            <div class="stir-bar-box hidden" id="stirBarBox">
+              <div class="stir-bar-head">
+                <span>🔥 香气浓郁度（在锅里滑动搅拌！）</span>
+                <strong id="stirPctText">0%</strong>
+              </div>
+              <div class="stir-track">
+                <div class="stir-fill" id="stirFill" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- 食材盘 -->
+            <div class="ingredient-tray" id="ingredientTray"></div>
+
+            <!-- 出锅结算面板 -->
+            <div class="kitchen-done-box hidden" id="kitchenDoneBox">
+              <div class="done-dish-emoji" id="doneDishEmoji">🍜</div>
+              <h3 id="doneDishTitle">灵魂酸笋螺蛳粉 · 香喷喷出锅啦！</h3>
+              <p class="done-dish-sub" id="doneDishSub">🌟 厨神评级：S+ 满屋飘香</p>
+              <div class="done-actions">
+                <button class="primary-btn full-width" id="btnDishFeedNow" type="button">🍽️ 立刻喂给宝贝吃（超大满足）</button>
+                <div class="done-sub-row">
+                  <button class="secondary-btn" id="btnDishSell" type="button">🏪 摆摊卖掉 (+42🪙)</button>
+                  <button class="secondary-btn" id="btnDishStore" type="button">🎒 收入食盒</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= 宠物档案与成长日记弹窗 ================= -->
+      <div class="overlay hidden" id="profileOverlay">
+        <div class="modal-card profile-card">
+          <div class="modal-head-row">
+            <h2>📖 萌宠档案与日记</h2>
+            <button class="sheet-close" id="btnProfileClose" type="button">✕</button>
+          </div>
+          <div class="profile-summary" id="profileSummary"></div>
+          <div class="diary-list" id="diaryList"></div>
+          <div class="profile-footer">
+            <button class="secondary-btn" id="btnRenamePet" type="button">✏️ 改名字</button>
+            <button class="danger-ghost-btn" id="btnResetPet" type="button">🔄 重新领养</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 隐藏海报绘制画布 -->
+  <canvas id="posterCanvas" width="750" height="1140" style="display:none;"></canvas>
+
+  <script src="js/audio.js"></script>
+  <script src="js/petRenderer.js"></script>
+  <script src="js/minigame.js"></script>
+  <script src="js/kitchen.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
